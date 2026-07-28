@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pochi Clicker + Pachinko</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;}
+
+body{
+    background:url("https://vvrl.cc/api/image/mrkx1q/view?4545") no-repeat center center fixed;
+    background-size:cover;
+    color:white;
+    text-align:center;
+    overflow-x:hidden;
+}
+
+h1{
+    margin:20px;
+    font-size:45px;
+    text-shadow:0 0 15px rgba(255,255,255,0.3);
+}
+
+/* ★ ロゴ画像（固定） ★ */
+#mainTitle img{
+    width:420px;
+    max-width:90%;
+    border-radius:0px;
+}
+
+#money{
+    font-size:48px;
+    color:#ffd700;
+    margin:20px;
+    text-shadow:0 0 10px rgba(255,215,0,0.6);
+}
+
+#rankDisplay{
+    position:fixed;top:15px;left:15px;font-size:28px;color:#00eaff;
+    text-shadow:0 0 10px rgba(0,200,255,0.7);font-weight:bold;z-index:9999;
+}
+
+.fancyBtn{
+    background:linear-gradient(135deg,#333,#555);
+    color:white;
+    border:none;
+    border-radius:10px;
+    padding:12px 18px;
+    font-size:18px;
+    cursor:pointer;
+    box-shadow:0 0 12px rgba(255,255,255,0.15), inset 0 0 12px rgba(255,255,255,0.1);
+    transition:.15s;
+}
+.fancyBtn:hover{
+    background:linear-gradient(135deg,#555,#777);
+    box-shadow:0 0 18px rgba(255,255,255,0.25), inset 0 0 18px rgba(255,255,255,0.15);
+}
+
+/* ★ クリックボタン：黒縁完全除去＋オレンジ光 ★ */
+#click{
+    width:220px;
+    height:220px;
+    border-radius:50%;
+    font-size:40px;
+    background:url("https://vvrl.cc/api/image/g150o0/view") no-repeat center center;
+    background-size:cover;
+    background-color:transparent;
+    border:none;
+    cursor:pointer;
+    transition:transform .12s, box-shadow .12s;
+    position:relative;
+    overflow:hidden;
+
+    /* 黒いふちを物理的に切り落とすマスク */
+    mask-image: radial-gradient(circle, white 68%, transparent 70%);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+
+    /* オレンジ光 */
+    box-shadow:0 0 25px rgba(255,140,0,0.55), 0 0 45px rgba(255,120,0,0.35);
+}
+
+#click:hover{
+    transform:scale(1.05);
+    box-shadow:0 0 35px rgba(255,160,0,0.75), 0 0 55px rgba(255,140,0,0.55);
+}
+#click:active{
+    transform:scale(.90);
+    box-shadow:0 0 45px rgba(255,180,0,0.85), 0 0 65px rgba(255,150,0,0.65);
+}
+
+#click.clicked::after{
+    content:"";position:absolute;left:50%;top:50%;width:0;height:0;
+    background:rgba(255,255,255,0.4);border-radius:50%;
+    transform:translate(-50%,-50%);opacity:0;animation:shock 0.35s ease-out;
+}
+@keyframes shock{
+    0%{width:0;height:0;opacity:0.7;}
+    100%{width:260px;height:260px;opacity:0;}
+}
+
+.clickPulse{
+    position:absolute;
+    width:0;
+    height:0;
+    border-radius:50%;
+    background:rgba(255,200,0,0.45);
+    transform:translate(-50%,-50%);
+    animation:clickPulseAnim 0.45s ease-out;
+    pointer-events:none;
+}
+@keyframes clickPulseAnim{
+    0%{width:0;height:0;opacity:0.9;}
+    100%{width:260px;height:260px;opacity:0;}
+}
+
+.particle{
+    position:fixed;
+    width:10px;
+    height:10px;
+    background:#ffcc00;
+    border-radius:50%;
+    box-shadow:0 0 10px rgba(255,200,0,0.8);
+    pointer-events:none;
+    opacity:1;
+}
+.shop{
+    width:900px;max-width:95%;margin:auto;margin-top:40px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:15px;
+}
+.item{
+    background:#222;padding:15px;border-radius:15px;
+    box-shadow:0 0 12px rgba(0,0,0,0.4);
+    transition:transform .15s, box-shadow .15s;
+}
+.item:hover{transform:translateY(-4px);box-shadow:0 0 18px rgba(255,255,255,0.15);}
+
+button.buy{
+    width:100%;padding:10px;margin-top:10px;font-size:18px;
+    cursor:pointer;border-radius:8px;border:none;
+    background:linear-gradient(135deg,#333,#555);color:white;
+    box-shadow:0 0 10px rgba(255,255,255,0.15), inset 0 0 10px rgba(255,255,255,0.1);
+    transition:.15s;
+}
+button.buy:hover{
+    background:linear-gradient(135deg,#555,#777);
+    box-shadow:0 0 15px rgba(255,255,255,0.25), inset 0 0 15px rgba(255,255,255,0.15);
+}
+
+#log{
+    margin:30px auto;width:90%;height:180px;background:#1a1a1a;
+    overflow:auto;padding:10px;text-align:left;border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.4);
+}
+
+#switchMenu{
+    position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;
+    gap:10px;z-index:9999;
+}
+#switchMenu button{
+    padding:12px 18px;font-size:18px;border-radius:10px;border:none;
+    cursor:pointer;background:linear-gradient(135deg,#333,#555);color:white;
+    box-shadow:0 0 12px rgba(255,255,255,0.15), inset 0 0 12px rgba(255,255,255,0.1);
+    transition:.15s;
+}
+#switchMenu button:hover{
+    background:linear-gradient(135deg,#555,#777);
+    box-shadow:0 0 18px rgba(255,255,255,0.25), inset 0 0 18px rgba(255,255,255,0.15);
+}
+
+#quickNav{
+    position:fixed;
+    left:20px;
+    top:50%;
+    transform:translateY(-50%);
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+    z-index:9999;
+}
+#quickNav button{
+    padding:12px 18px;
+    font-size:18px;
+    background:linear-gradient(135deg,#333,#555);
+    color:white;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    box-shadow:0 0 12px rgba(255,255,255,0.15), inset 0 0 12px rgba(255,255,255,0.1);
+    transition:.15s;
+}
+#quickNav button:hover{
+    background:linear-gradient(135deg,#555,#777);
+    box-shadow:0 0 18px rgba(255,255,255,0.25), inset 0 0 18px rgba(255,255,255,0.15);
+}
+</style>
+</head>
+<body>
+
+<div id="quickNav">
+    <button onclick="scrollToTop()">UP</button>
+    <button onclick="scrollToClickShop()">クリック強化</button>
+    <button onclick="scrollToCpsShop()">毎秒アップ</button>
+    <button onclick="scrollToBottom()">DOWN</button>
+</div>
+
+<div id="rankDisplay">Rank: Beginner</div>
+
+<div id="switchMenu">
+    <button onclick="showClicker()">💰クリッカー</button>
+    <button onclick="showPachinko()">🎰パチンコ</button>
+    <button onclick="toggleAdminCode()">🔑code</button>
+</div>
+
+<div id="adminCodeBox" style="
+    display:none;
+    position:fixed;
+    right:20px;
+    top:20px;
+    background:#111;
+    padding:10px;
+    border-radius:10px;
+    box-shadow:0 0 15px rgba(255,255,255,0.2);
+">
+    <input id="adminCodeInput" type="text" placeholder="code" 
+        style="padding:8px;border:none;border-radius:8px;background:#222;color:white;">
+    <button onclick="checkAdminCode()" 
+        style="padding:8px;border:none;border-radius:8px;background:#333;color:white;margin-left:5px;">
+        OK
+    </button>
+</div>
+
+<h1 id="mainTitle">
+    <img src="https://vvrl.cc/api/image/kcbzc8/view">
+</h1>
+
+<div id="money">0</div>
+
+<button id="click"></button>
+<div id="stats">
+    <div>クリック力: <span id="power">1</span></div>
+    <div>毎秒: <span id="cps">0</span></div>
+    <div>総クリック: <span id="clicks">0</span></div>
+</div>
+
+<h2 style="margin-top:40px;">クリック強化</h2>
+<div class="shop" id="clickShop"></div>
+
+<h2 style="margin-top:40px;">毎秒アップグレード</h2>
+<div class="shop" id="shop"></div>
+
+<div id="log"></div>
+
+<button class="fancyBtn" style="margin:20px auto;" onclick="resetSaveData()">
+    🗑 セーブデータ消去
+</button>
+
+<div id="pachinkoScreen" style="display:none;margin-top:40px;">
+    <h2>🎰 パチンコ</h2>
+
+    <div id="pachinkoMachine" style="
+        width:380px;
+        height:560px;
+        margin:20px auto;
+        background:#222;
+        border-radius:20px;
+        box-shadow:0 0 25px rgba(255,255,255,0.15), inset 0 0 20px rgba(255,255,255,0.1);
+        padding:20px;
+    ">
+        <h3 style="margin-bottom:15px;">Pachinko Machine</h3>
+
+        <div style="margin-bottom:15px;">
+            <input id="pachiBet" type="text" placeholder="例: 1k / 500k / 2m"
+                style="
+                    width:200px;
+                    padding:10px;
+                    border-radius:10px;
+                    border:none;
+                    background:#111;
+                    color:white;
+                    font-size:18px;
+                    text-align:center;
+                    box-shadow:0 0 12px rgba(255,255,255,0.15);
+                ">
+        </div>
+        <div id="pachinkoSlots" style="
+            display:flex;
+            justify-content:center;
+            gap:15px;
+            margin:20px 0;
+        ">
+            <div class="slot" id="slot1" style="
+                width:80px;height:80px;background:#111;border-radius:10px;
+                display:flex;align-items:center;justify-content:center;
+                font-size:32px;box-shadow:0 0 12px rgba(255,255,255,0.15);
+            ">?</div>
+
+            <div class="slot" id="slot2" style="
+                width:80px;height:80px;background:#111;border-radius:10px;
+                display:flex;align-items:center;justify-content:center;
+                font-size:32px;box-shadow:0 0 12px rgba(255,255,255,0.15);
+            ">?</div>
+
+            <div class="slot" id="slot3" style="
+                width:80px;height:80px;background:#111;border-radius:10px;
+                display:flex;align-items:center;justify-content:center;
+                font-size:32px;box-shadow:0 0 12px rgba(255,255,255,0.15);
+            ">?</div>
+        </div>
+
+        <button class="fancyBtn" onclick="playPachinko()" id="pachiBtn" style="margin-top:20px;">
+            🎰 回す
+        </button>
+
+        <div id="pachinkoResult" style="margin-top:20px;font-size:22px;"></div>
+    </div>
+</div>
+
+<script>
+let money = 0;
+let clickPower = 1;
+let cps = 0;
+let totalClicks = 0;
+
+function parseBet(input){
+    input = input.toLowerCase().trim();
+
+    if(!input) return 0;
+    if(!isNaN(Number(input))) return Number(input);
+
+    if(input.endsWith("k")) return Number(input.replace("k","")) * 1000;
+    if(input.endsWith("m")) return Number(input.replace("m","")) * 1000000;
+    if(input.endsWith("b")) return Number(input.replace("b","")) * 1000000000;
+    if(input.endsWith("t")) return Number(input.replace("t","")) * 1000000000000;
+
+    return NaN;
+}
+
+function toggleAdminCode(){
+    const box = document.getElementById("adminCodeBox");
+    box.style.display = (box.style.display === "none") ? "block" : "none";
+}
+
+function checkAdminCode(){
+    const code = document.getElementById("adminCodeInput").value.trim();
+
+    if(code === "0918221"){
+        money += 1000000000000;
+        update();
+        log("🎉 Code成功！ +1t");
+    } else {
+        log("❌ Codeが違います");
+    }
+}
+
+const upgrades = [];
+for (let i = 1; i <= 80; i++) {
+    upgrades.push({
+        name: "アップグレード " + i,
+        price: Math.floor(20 * Math.pow(1.35, i)),
+        gain: i,
+        owned: 0
+    });
+}
+
+const clickPowerUpgrades = [];
+for (let i = 1; i <= 50; i++) {
+    clickPowerUpgrades.push({
+        name: "クリック強化 " + i,
+        price: Math.floor(50 * Math.pow(1.45, i)),
+        gain: Math.floor(i * 1.5),
+        owned: 0
+    });
+}
+
+const shop = document.getElementById("shop");
+const clickShop = document.getElementById("clickShop");
+
+function createShop() {
+    shop.innerHTML = "";
+    upgrades.forEach((u, index) => {
+        shop.innerHTML += `
+            <div class="item">
+                <h3>${u.name}</h3>
+                <p>価格 ${format(u.price)}</p>
+                <p>+${u.gain}/秒</p>
+                <p>所持 ${u.owned}</p>
+                <button class="buy" onclick="buy(${index})">購入</button>
+            </div>
+        `;
+    });
+}
+
+function createClickShop() {
+    clickShop.innerHTML = "";
+    clickPowerUpgrades.forEach((u, index) => {
+        clickShop.innerHTML += `
+            <div class="item">
+                <h3>${u.name}</h3>
+                <p>価格 ${format(u.price)}</p>
+                <p>クリック力 +${u.gain}</p>
+                <p>所持 ${u.owned}</p>
+                <button class="buy" onclick="buyClick(${index})">購入</button>
+            </div>
+        `;
+    });
+}
+
+createShop();
+createClickShop();
+
+function buy(i) {
+    let u = upgrades[i];
+    if (money >= u.price) {
+        money -= u.price;
+        u.owned++;
+        cps += u.gain;
+        u.price = Math.floor(u.price * 1.18);
+        log(u.name + "購入");
+        createShop();
+        update();
+    }
+}
+
+function buyClick(i) {
+    let u = clickPowerUpgrades[i];
+    if (money >= u.price) {
+        money -= u.price;
+        u.owned++;
+        clickPower += u.gain;
+        u.price = Math.floor(u.price * 1.22);
+        log(u.name + "購入（クリック力+" + u.gain + "）");
+        createClickShop();
+        update();
+    }
+}
+
+function spawnNumberParticleAt(x, y, amount){
+    const p = document.createElement("div");
+    p.innerHTML = "+" + amount;
+
+    p.style.position = "fixed";
+    p.style.left = x + "px";
+    p.style.top = y + "px";
+    p.style.fontSize = "32px";
+    p.style.fontWeight = "bold";
+    p.style.color = "#00eaff";
+    p.style.textShadow = "0 0 12px rgba(0,200,255,0.9)";
+    p.style.pointerEvents = "none";
+    p.style.opacity = 1;
+
+    document.body.appendChild(p);
+
+    let a = 0;
+    const id = setInterval(()=>{
+        a++;
+        p.style.top = (y - a*2.2) + "px";
+        p.style.opacity = 1 - a/40;
+
+        if(a > 40){
+            clearInterval(id);
+            p.remove();
+        }
+    }, 16);
+}
+
+document.getElementById("click").onclick = (e) => {
+    const btn = document.getElementById("click");
+
+    const clickX = e.clientX;
+    const clickY = e.clientY;
+
+    btn.classList.remove("clicked");
+    void btn.offsetWidth;
+    btn.classList.add("clicked");
+
+    const pulse = document.createElement("div");
+    pulse.classList.add("clickPulse");
+    pulse.style.left = clickX + "px";
+    pulse.style.top = clickY + "px";
+    document.body.appendChild(pulse);
+    setTimeout(()=>pulse.remove(),450);
+
+    for(let i=0;i<8;i++){
+        const part = document.createElement("div");
+        part.classList.add("particle");
+
+        const angle = Math.random()*Math.PI*2;
+        const speed = 4 + Math.random()*4;
+
+        let x = clickX;
+        let y = clickY;
+
+        part.style.left = x + "px";
+        part.style.top = y + "px";
+
+        document.body.appendChild(part);
+
+        let t = 0;
+        const id = setInterval(()=>{
+            t++;
+            x += Math.cos(angle)*speed;
+            y += Math.sin(angle)*speed;
+
+            part.style.left = x + "px";
+            part.style.top = y + "px";
+            part.style.opacity = 1 - t/25;
+
+            if(t > 25){
+                clearInterval(id);
+                part.remove();
+            }
+        },16);
+    }
+
+    money += clickPower;
+    totalClicks++;
+
+    spawnNumberParticleAt(clickX, clickY, clickPower);
+
+    if (Math.random() < 0.1) {
+        money += clickPower * 10;
+        log("クリティカル!");
+        spawnNumberParticleAt(clickX, clickY, clickPower * 10);
+    }
+
+    update();
+};
+
+setInterval(() => {
+    money += cps;
+    update();
+}, 1000);
+
+function update() {
+    document.getElementById("money").innerHTML = format(money);
+    document.getElementById("power").innerHTML = clickPower;
+    document.getElementById("cps").innerHTML = format(cps);
+    document.getElementById("clicks").innerHTML = totalClicks;
+}
+
+function format(n) {
+    if (n < 1000) return Math.floor(n);
+    const units = ["K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+    let i = -1;
+    while (n >= 1000) {
+        n /= 1000;
+        i++;
+    }
+    return n.toFixed(2) + units[i];
+}
+
+function log(t) {
+    const l = document.getElementById("log");
+    l.innerHTML += "<div>" + t + "</div>";
+    l.scrollTop = l.scrollHeight;
+}
+
+function resetSaveData(){
+    localStorage.removeItem("ultimateClickerSave");
+    money = 0;
+    clickPower = 1;
+    cps = 0;
+    totalClicks = 0;
+
+    upgrades.forEach(u=>{
+        u.owned = 0;
+        u.price = Math.floor(20 * Math.pow(1.35, parseInt(u.name.split(" ")[1])));
+    });
+
+    clickPowerUpgrades.forEach(u=>{
+        u.owned = 0;
+        u.price = Math.floor(50 * Math.pow(1.45, parseInt(u.name.split(" ")[1])));
+    });
+
+    createShop();
+    createClickShop();
+    update();
+    log("セーブデータを消去しました");
+}
+
+function saveGame() {
+    const data = {
+        money,
+        clickPower,
+        cps,
+        totalClicks,
+        upgrades,
+        clickPowerUpgrades
+    };
+    localStorage.setItem("ultimateClickerSave", JSON.stringify(data));
+}
+
+function loadGame() {
+    const raw = localStorage.getItem("ultimateClickerSave");
+    if (!raw) return;
+
+    const data = JSON.parse(raw);
+
+    money = data.money;
+    clickPower = data.clickPower;
+    cps = data.cps;
+    totalClicks = data.totalClicks;
+
+    upgrades.length = 0;
+    data.upgrades.forEach(v => upgrades.push(v));
+
+    clickPowerUpgrades.length = 0;
+    data.clickPowerUpgrades.forEach(v => clickPowerUpgrades.push(v));
+
+    createShop();
+    createClickShop();
+    update();
+}
+
+setInterval(saveGame, 5000);
+
+window.onload = () => {
+    loadGame();
+};
+
+update();
+
+function showClicker(){
+    document.getElementById("pachinkoScreen").style.display="none";
+    document.getElementById("clickShop").style.display="grid";
+    document.getElementById("shop").style.display="grid";
+    document.getElementById("click").style.display="inline-block";
+    document.getElementById("stats").style.display="block";
+}
+
+function showPachinko(){
+    document.getElementById("pachinkoScreen").style.display="block";
+    document.getElementById("clickShop").style.display="none";
+    document.getElementById("shop").style.display="none";
+    document.getElementById("click").style.display="none";
+    document.getElementById("stats").style.display="none";
+}
+
+let pachiCooldown = false;
+
+function playPachinko(){
+    if(pachiCooldown){
+        document.getElementById("pachinkoResult").innerHTML = "クールタイム中…";
+        return;
+    }
+
+    const rawBet = document.getElementById("pachiBet").value;
+    const bet = parseBet(rawBet);
+
+    if(!bet || bet <= 0 || isNaN(bet)){
+        document.getElementById("pachinkoResult").innerHTML = "金額を正しく入力してください";
+        return;
+    }
+
+    if(money < bet){
+        document.getElementById("pachinkoResult").innerHTML = "お金が足りません";
+        return;
+    }
+
+    pachiCooldown = true;
+    document.getElementById("pachiBtn").style.opacity = 0.5;
+
+    setTimeout(()=>{
+        pachiCooldown = false;
+        document.getElementById("pachiBtn").style.opacity = 1;
+    },1500);
+
+    money -= bet;
+    update();
+
+    const s1 = document.getElementById("slot1");
+    const s2 = document.getElementById("slot2");
+    const s3 = document.getElementById("slot3");
+
+    const icons = ["💎","7","⭐","🍀","🔥","💰"];
+
+    let r1 = icons[Math.floor(Math.random()*icons.length)];
+    let r2 = icons[Math.floor(Math.random()*icons.length)];
+    let r3 = icons[Math.floor(Math.random()*icons.length)];
+
+    s1.innerHTML = r1;
+    s2.innerHTML = r2;
+    s3.innerHTML = r3;
+
+    let result = document.getElementById("pachinkoResult");
+
+    if(Math.random() < 0.10){
+        let reward = bet * 3.5;
+        money += reward;
+
+        result.innerHTML = `🌈 特別大当たり！ ×3.5 → +${format(reward)}`;
+        log(`特別大当たり！ +${format(reward)}`);
+
+        s1.classList.add("pachiFlash");
+        s2.classList.add("pachiFlash");
+        s3.classList.add("pachiFlash");
+
+        setTimeout(()=>{
+            s1.classList.remove("pachiFlash");
+            s2.classList.remove("pachiFlash");
+            s3.classList.remove("pachiFlash");
+        },400);
+
+        update();
+        return;
+    }
+
+    if(r1 === r2 && r2 === r3){
+        let multi = 0;
+
+        if(r1 === "7") multi = 50;
+        else if(r1 === "💎") multi = 25;
+        else if(r1 === "⭐") multi = 10;
+        else multi = 5;
+
+        let reward = bet * multi;
+
+        money += reward;
+        result.innerHTML = `🎉 大当たり！ ×${multi} → +${format(reward)}`;
+        log(`パチンコ大当たり！ +${format(reward)}`);
+
+        s1.classList.add("pachiShake");
+        s2.classList.add("pachiShake");
+        s3.classList.add("pachiShake");
+
+        setTimeout(()=>{
+            s1.classList.remove("pachiShake");
+            s2.classList.remove("pachiShake");
+            s3.classList.remove("pachiShake");
+        },500);
+
+    }
+    else if(r1 === r2 || r2 === r3){
+        let reward = bet * 1.5;
+        money += reward;
+        result.innerHTML = `当たり！ ×1.5 → +${format(reward)}`;
+        log(`パチンコ当たり +${format(reward)}`);
+    }
+    else {
+        result.innerHTML = "ハズレ…";
+        log("パチンコ ハズレ");
+
+        s1.classList.add("pachiMiss");
+        s2.classList.add("pachiMiss");
+        s3.classList.add("pachiMiss");
+
+        setTimeout(()=>{
+            s1.classList.remove("pachiMiss");
+            s2.classList.remove("pachiMiss");
+            s3.classList.remove("pachiMiss");
+        },400);
+    }
+
+    update();
+}
+
+function scrollToTop(){
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function scrollToBottom(){
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+}
+function scrollToClickShop(){
+    document.getElementById("clickShop").scrollIntoView({ behavior: "smooth" });
+}
+function scrollToCpsShop(){
+    document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
+}
+
+</script>
+</body>
+</html>
